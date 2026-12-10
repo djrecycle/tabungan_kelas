@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ellipsis, FileUp, HandCoins, LayoutDashboard, LogOut, QrCode, Settings, Table2, Users, X } from "lucide-react";
+import { Ellipsis, FileUp, HandCoins, Inbox, LayoutDashboard, LogOut, QrCode, Settings, Table2, Users, X } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ type Item = { href: string; label: string; pendek: string; Icon: React.Component
 export const NAV: Item[] = [
   { href: "/guru", label: "Beranda", pendek: "Beranda", Icon: LayoutDashboard, exact: true },
   { href: "/guru/setor", label: "Input Setoran", pendek: "Setor", Icon: HandCoins },
+  { href: "/guru/persetujuan", label: "Persetujuan", pendek: "Setuju", Icon: Inbox },
   { href: "/guru/kelas", label: "Kelas & Siswa", pendek: "Siswa", Icon: Users },
   { href: "/guru/rekap", label: "Rekap Bulanan", pendek: "Rekap", Icon: Table2 },
   { href: "/guru/kartu", label: "Kartu Kode Siswa", pendek: "Kartu", Icon: QrCode },
@@ -21,7 +22,11 @@ export const NAV: Item[] = [
 
 const aktif = (path: string, i: Item) => (i.exact ? path === i.href : path === i.href || path.startsWith(i.href + "/"));
 
-export function SidebarNav() {
+/** Lencana jumlah usulan yang menunggu di menu Persetujuan. */
+const Lencana = ({ n }: { n: number }) =>
+  n > 0 ? <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-extrabold text-accent-foreground">{n}</span> : null;
+
+export function SidebarNav({ menunggu = 0 }: { menunggu?: number }) {
   const path = usePathname();
   return (
     <nav aria-label="Menu utama" className="flex flex-col gap-1">
@@ -39,6 +44,7 @@ export function SidebarNav() {
           >
             <i.Icon className="size-[1.1rem]" />
             {i.label}
+            {i.href === "/guru/persetujuan" && <Lencana n={menunggu} />}
           </Link>
         );
       })}
@@ -47,7 +53,7 @@ export function SidebarNav() {
 }
 
 /** Bilah bawah di HP: 4 menu utama + "Lainnya". */
-export function BottomNav() {
+export function BottomNav({ menunggu = 0 }: { menunggu?: number }) {
   const path = usePathname();
   const [buka, setBuka] = useState(false);
   const utama = NAV.slice(0, 4);
@@ -62,7 +68,10 @@ export function BottomNav() {
             aria-current={aktif(path, i) ? "page" : undefined}
             className={cn("flex h-16 flex-col items-center justify-center gap-1 text-[0.7rem]", aktif(path, i) ? "font-extrabold text-primary" : "font-semibold text-muted-foreground")}
           >
-            <i.Icon className="size-6" />
+            <span className="relative">
+              <i.Icon className="size-6" />
+              {i.href === "/guru/persetujuan" && menunggu > 0 && <span className="absolute -top-1 -right-2 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[0.65rem] font-extrabold text-accent-foreground">{menunggu}</span>}
+            </span>
             {i.pendek}
           </Link>
         ))}

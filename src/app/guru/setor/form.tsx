@@ -14,8 +14,26 @@ import { bacaNominal, cn, namaRapi, rupiah } from "@/lib/utils";
 
 type Siswa = { id: string; nama: string; saldo: number; setorBulanIni: number };
 
-export function SetorForm({ kelasId, namaKelas, hariIni, siswa }: { kelasId: string; namaKelas: string; hariIni: string; siswa: Siswa[] }) {
-  const [state, action] = useActionState(setorMassal, initialState);
+/**
+ * Formulir setoran satu kelas. `aksi` bawaannya menyimpan langsung (guru); halaman petugas mengisinya dengan
+ * `usulkanSetoran`, yang hanya membuat usulan untuk disetujui guru.
+ */
+export function SetorForm({
+  kelasId,
+  namaKelas,
+  hariIni,
+  siswa,
+  aksi = setorMassal,
+  labelSimpan = "Simpan setoran",
+}: {
+  kelasId: string;
+  namaKelas: string;
+  hariIni: string;
+  siswa: Siswa[];
+  aksi?: typeof setorMassal;
+  labelSimpan?: string;
+}) {
+  const [state, action] = useActionState(aksi, initialState);
   const [nilai, setNilai] = useState<Record<string, string>>({});
   const [cari, setCari] = useState("");
   const [isiSemua, setIsiSemua] = useState("");
@@ -137,7 +155,7 @@ export function SetorForm({ kelasId, namaKelas, hariIni, siswa }: { kelasId: str
           <span className="block text-xs text-muted-foreground">Kelas {namaKelas}</span>
         </p>
         <SubmitButton disabled={ringkas.jumlah === 0 || ringkas.salah > 0} pendingText="Menyimpan…">
-          Simpan setoran
+          {labelSimpan}
         </SubmitButton>
       </div>
     </form>

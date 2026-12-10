@@ -11,7 +11,9 @@ export const runtime = "nodejs";
 
 /** Rekap kelas dalam file Excel: lembar "Rekap" (seperti sheet lama) dan lembar "Transaksi" (semua catatan). */
 export async function GET(req: Request) {
-  if (!(await getCurrentUser())) return new NextResponse("Silakan masuk dulu.", { status: 401 });
+  const pengguna = await getCurrentUser();
+  if (!pengguna) return new NextResponse("Silakan masuk dulu.", { status: 401 });
+  if (pengguna.petugas) return new NextResponse("Akun petugas tidak bisa mengunduh rekap.", { status: 403 });
   const kelasId = new URL(req.url).searchParams.get("kelas") ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(kelasId)) return new NextResponse("Kelas tidak valid.", { status: 400 });
   const kelas = await ambilKelas(kelasId);

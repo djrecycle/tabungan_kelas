@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { gantiSandi } from "@/app/actions/auth";
 import { tambahGuru } from "@/app/actions/guru";
 import { FormMessage } from "@/components/form-message";
-import { Field, Input } from "@/components/ui/input";
+import { Field, Input, Select } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
 import { initialState } from "@/lib/action-result";
 
@@ -56,6 +56,12 @@ export function TambahGuruForm() {
       <Field label="Email" htmlFor="email" error={e.email}>
         <Input id="email" name="email" type="email" defaultValue={v.email} required />
       </Field>
+      <Field label="Peran" htmlFor="peran" hint="Petugas hanya bisa mengusulkan setoran dan melihat saldo." error={e.peran} className="sm:col-span-2">
+        <Select id="peran" name="peran" defaultValue={v.peran ?? "guru"}>
+          <option value="guru">Guru (mengelola semuanya)</option>
+          <option value="petugas">Petugas input (setoran perlu persetujuan)</option>
+        </Select>
+      </Field>
       <Field label="Username (opsional)" htmlFor="username" error={e.username}>
         <Input id="username" name="username" autoCapitalize="none" defaultValue={v.username} />
       </Field>
@@ -66,7 +72,7 @@ export function TambahGuruForm() {
         <FormMessage state={state.ok ? initialState : state} />
       </div>
       <SubmitButton className="sm:col-span-2" pendingText="Membuat…">
-        Tambah guru
+        Tambah akun
       </SubmitButton>
     </form>
   );

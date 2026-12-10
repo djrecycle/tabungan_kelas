@@ -14,7 +14,13 @@ Teknologinya sama dengan [LMS Harmoni](https://github.com/djrecycle/LMS_Harmoni)
 - **Rekap Bulanan**: tabel seperti sheet lama (saldo awal, setoran tiap bulan, tarik/potongan, saldo), bisa dicetak atau diunduh sebagai **Excel** (lembar Rekap + lembar Transaksi).
 - **Kartu Kode Siswa**: kartu siap cetak berisi nama, kode, dan QR ke halaman saldo siswa.
 - **Impor dari Sheet**: CSV dari Google Sheets → pratinjau → impor. Setiap siswa dicocokkan dengan kolom TOTAL di sheet sebelum disimpan.
-- **Pengaturan**: ganti kata sandi; admin bisa menambah atau menonaktifkan akun guru lain.
+- **Persetujuan**: setoran dari petugas input menunggu di sini (lencana jumlah di menu). Guru memilih lalu menyetujui atau menolak (dengan alasan). Saldo baru bertambah setelah disetujui.
+- **Pengaturan**: ganti kata sandi; admin bisa menambah atau menonaktifkan akun guru lain, dan membuat akun **petugas input**.
+
+**Petugas input** (mis. admin kelas, masuk di `/masuk` juga)
+- Melihat saldo dan rincian semua siswa (hanya baca, tanpa kode cek).
+- Mengisi setoran satu kelas. Setoran itu menjadi usulan dan belum menambah saldo sampai guru menyetujuinya. Status usulan (menunggu/disetujui/ditolak beserta alasan) terlihat di berandanya.
+- Tidak bisa tarik, potongan, batalkan, mengubah siswa, impor, rekap, atau Excel.
 
 **Siswa** (tanpa akun)
 - Buka `/cek`, ketik kode dari kartu (atau pindai QR-nya), lalu lihat saldo, setoran per bulan, dan riwayat.
@@ -29,6 +35,7 @@ Tabungan dicatat sebagai **buku kas**: setiap uang masuk/keluar adalah satu bari
 | `kelas` | nama (mis. 9B), tahun ajaran, aktif/arsip |
 | `siswa` | nama, NIS, kelas, kode cek, aktif/nonaktif |
 | `transaksi` | siswa, tanggal, jenis (`saldo_awal` / `setor` / `tarik` / `potongan`), nominal, keterangan, dicatat oleh, status batal |
+| `usulan_setoran` | setoran dari petugas input yang menunggu keputusan guru (menunggu / disetujui / ditolak). Bukan bagian buku kas; baris `transaksi` baru dibuat saat disetujui |
 | `user`, `session`, `account`, `verification` | akun guru (Better Auth) |
 
 - **Saldo** = saldo awal + setor − tarik − potongan, dari transaksi yang tidak dibatalkan. Tidak ada kolom total yang disimpan, jadi tidak ada angka yang bisa lupa diperbarui.

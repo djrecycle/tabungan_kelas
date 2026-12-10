@@ -33,6 +33,8 @@ export const user = pgTable("user", {
   role: text("role").notNull().default("teacher"),
   /** Guru pertama (dibuat dengan `npm run setup:teacher`) adalah admin dan bisa menambah guru lain. */
   isAdmin: boolean("is_admin").notNull().default(false),
+  /** Petugas input: hanya boleh mengusulkan setoran, yang baru masuk buku kas setelah disetujui guru. */
+  isPetugas: boolean("is_petugas").notNull().default(false),
   // Dipakai plugin `admin` Better Auth: `banned = true` menonaktifkan akun guru.
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
@@ -151,5 +153,42 @@ export const transaksi = pgTable(
     index("transaksi_siswa_idx").on(t.siswaId),
     index("transaksi_tanggal_idx").on(t.tanggal),
     check("transaksi_nominal_positif", sql`${t.nominal} > 0`),
+  ],
+);
+
+/*
+ * Usulan setoran dari petugas input. Sengaja tabel terpisah dari `transaksi`: buku kas hanya berisi uang yang sudah
+ * disetujui, jadi semua perhitungan saldo tidak berubah. Saat disetujui, dibuat satu baris `transaksi` (jenis setor)
+ * dan `transaksi_id` menunjuk ke sana. Usulan yang ditolak tetap tersimpan (tidak dihapus) beserta alasannya.
+ */
+export const statusUsulanEnum = pgEnum("status_usulan", ["menunggu", "disetujui", "ditolak"]);
+export type StatusUsulan = (typeof statusUsulanEnum.enumValues)[number];
+
+export const usulanSetoran = pgTable(
+  "usulan_setoran",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Usulan dari satu kali kirim formulir punya `paket_id` yang sama, supaya bisa diputuskan bersama. */
+    paketId: uuid("paket_id").notNull(),
+    siswaId: uuid("siswa_id")
+      .notNull()
+      .references(() => siswa.id, { onDelete: "restrict" }),
+    tanggal: date("tanggal").notNull(),
+    nominal: integer("nominal").notNull(),
+    keterangan: text("keterangan"),
+    status: statusUsulanEnum("status").notNull().default("menunggu"),
+    diinputOleh: text("diinput_oleh").references(() => user.id, { onDelete: "set null" }),
+    diputuskanOleh: text("diputuskan_oleh").references(() => user.id, { onDelete: "set null" }),
+    diputuskanPada: timestamp("diputuskan_pada", { withTimezone: true }),
+    alasanTolak: text("alasan_tolak"),
+    /** Transaksi buku kas yang dibuat saat usulan disetujui. */
+    transaksiId: uuid("transaksi_id").references(() => transaksi.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("usulan_status_idx").on(t.status),
+    index("usulan_paket_idx").on(t.paketId),
+    index("usulan_diinput_idx").on(t.diinputOleh),
+    check("usulan_nominal_positif", sql`${t.nominal} > 0`),
   ],
 );

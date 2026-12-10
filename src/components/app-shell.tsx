@@ -5,13 +5,13 @@ import { BottomNav, SidebarNav } from "@/components/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { CurrentUser } from "@/lib/session";
 
-export function AppShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
+export function AppShell({ user, menunggu = 0, children }: { user: CurrentUser; menunggu?: number; children: React.ReactNode }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
       <aside className="no-print sticky top-0 hidden h-dvh flex-col gap-6 border-r bg-card p-4 lg:flex">
         <Brand href="/guru" className="px-2 pt-1" />
         <div className="flex-1 overflow-y-auto">
-          <SidebarNav />
+          <SidebarNav menunggu={menunggu} />
         </div>
         <div className="rounded-xl bg-muted p-3">
           <p className="truncate text-sm font-bold">{user.name}</p>
@@ -36,7 +36,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>
-      <BottomNav />
+      <BottomNav menunggu={menunggu} />
     </div>
   );
 }

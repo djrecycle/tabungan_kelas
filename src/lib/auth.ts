@@ -13,7 +13,7 @@ import { db, schema } from "@/db";
  *  - "admin": guru admin menambah guru lain di Pengaturan
  * Selain itu (mis. memanggil /api/auth/sign-up/email langsung) ditolak di `databaseHooks.user.create.before`.
  */
-export type SignupContext = { via: "setup" | "admin" };
+export type SignupContext = { via: "setup" | "admin"; /** Akun input saja (usulan setoran, perlu persetujuan guru). */ petugas?: boolean };
 export const signupContext = new AsyncLocalStorage<SignupContext>();
 
 export const auth = betterAuth({
@@ -36,6 +36,7 @@ export const auth = betterAuth({
       // input:false -> klien tidak pernah bisa mengisinya lewat endpoint publik
       role: { type: "string", required: false, defaultValue: "teacher", input: false },
       isAdmin: { type: "boolean", required: false, defaultValue: false, input: false },
+      isPetugas: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
   databaseHooks: {
@@ -46,7 +47,9 @@ export const auth = betterAuth({
           const ctx = signupContext.getStore();
           if (!ctx) throw new APIError("FORBIDDEN", { message: "Pendaftaran ditutup. Akun guru dibuat oleh admin." });
           const ada = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.role, "teacher")).limit(1);
-          return { data: { ...u, role: "teacher", isAdmin: ada.length === 0 } };
+          // Admin pertama tidak pernah petugas. Peran petugas hanya datang dari konteks server tepercaya, bukan dari input klien.
+          const petugas = ctx.via === "admin" && ctx.petugas === true && ada.length > 0;
+          return { data: { ...u, role: "teacher", isAdmin: ada.length === 0, isPetugas: petugas } };
         },
       },
     },

@@ -8,7 +8,7 @@ import { zodError } from "@/lib/action-result-server";
 import { fail, succeed, type ActionResult } from "@/lib/action-result";
 import { auth } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
-import { requireTeacher } from "@/lib/session";
+import { requireStaff } from "@/lib/session";
 
 function pesanGalatAuth(e: unknown, cadangan: string) {
   if (e instanceof APIError) {
@@ -61,7 +61,7 @@ const gantiSandiSchema = z
   .refine((v) => v.fresh !== v.current, { path: ["fresh"], message: "Kata sandi baru harus berbeda dari yang sekarang" });
 
 export async function gantiSandi(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const user = await requireTeacher();
+  const user = await requireStaff();
   const p = gantiSandiSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return zodError(p.error);
   const rate = rateLimit(`ganti-sandi:${user.id}`, 6, 10 * 60 * 1000);

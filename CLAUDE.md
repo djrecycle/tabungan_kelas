@@ -16,6 +16,8 @@ Next.js versi ini punya perubahan besar dari versi lama: baca dokumen di `node_m
 - **Transaksi tidak pernah dihapus.** Kesalahan dibatalkan (`dibatalkan_pada`, `alasan_batal`) dan tidak dihitung dalam saldo.
 - Tarik/potongan dan pembatalan setoran tidak boleh membuat saldo minus (dicek di dalam transaksi database dengan baris siswa dikunci).
 - Setiap server action memanggil `requireTeacher()` / `requireAdmin()` sendiri; `src/proxy.ts` hanya lapis pertama.
+- **Petugas input** (`user.is_petugas`): akun yang hanya boleh melihat saldo (read-only, tanpa kode cek) dan mengusulkan setoran di `/petugas`. `requireTeacher()` menolak petugas (dialihkan ke `/petugas`), jadi aksi dan halaman guru otomatis tertutup; `requireStaff()` / `requirePetugas()` hanya untuk yang memang boleh dipakai petugas. Ekspor Excel juga menolak petugas.
+- **Usulan setoran bukan transaksi.** Input petugas masuk tabel `usulan_setoran` (menunggu/disetujui/ditolak), jadi buku kas dan semua perhitungan saldo tidak berubah. Baru saat guru menyetujui (`putuskanUsulan`, baris usulan dikunci) dibuat satu baris `transaksi` jenis `setor`. Usulan ditolak tidak dihapus. Petugas hanya boleh setor; tarik/potongan tetap hanya guru.
 - Siswa tidak punya akun. Halaman `/cek` dan `/cek/[kode]` publik, dibatasi 10 kode salah per 10 menit per IP.
 - **Repo ini publik:** jangan pernah commit data siswa (CSV unduhan sheet, file Excel, dump database) atau file `.env*`.
 - Teks antarmuka berbahasa Indonesia.

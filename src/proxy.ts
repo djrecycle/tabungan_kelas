@@ -15,4 +15,4 @@ export function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/guru/:path*", "/api/ekspor/:path*"] };
+export const config = { matcher: ["/guru/:path*", "/petugas/:path*", "/api/ekspor/:path*"] };

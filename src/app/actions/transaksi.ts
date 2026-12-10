@@ -8,24 +8,13 @@ import { zodError } from "@/lib/action-result-server";
 import { fail, succeed, type ActionResult } from "@/lib/action-result";
 import { requireTeacher } from "@/lib/session";
 import { JENIS, NOMINAL_MAKS } from "@/lib/tabungan";
-import { bacaNominal, hariIni, rupiah } from "@/lib/utils";
+import { bacaIsianSetoran, keteranganSchema, tanggalSchema } from "@/lib/setoran-input";
+import { bacaNominal, rupiah } from "@/lib/utils";
 
 const { siswa, transaksi } = schema;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const segarkan = () => revalidatePath("/guru", "layout");
-
-const tanggalSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid")
-  .refine((t) => t >= "2000-01-01", "Tanggal terlalu lama")
-  .refine((t) => t <= hariIni(), "Tanggal tidak boleh setelah hari ini");
-
-const keteranganSchema = z
-  .string()
-  .trim()
-  .max(200, "Keterangan maksimal 200 karakter")
-  .transform((s) => s || null);
 
 /** Saldo satu siswa di dalam transaksi database. Baris siswa dikunci dulu supaya dua input bersamaan tidak saling menimpa. */
 async function saldoTerkunci(tx: Tx, siswaId: string): Promise<number> {
@@ -55,18 +44,7 @@ export async function setorMassal(_: ActionResult, fd: FormData): Promise<Action
   });
   if (!p.success) return zodError(p.error, fd);
 
-  const isian: { siswaId: string; nominal: number }[] = [];
-  const fieldErrors: Record<string, string> = {};
-  for (const [k, v] of fd.entries()) {
-    if (!k.startsWith("nominal_") || typeof v !== "string") continue;
-    const siswaId = k.slice("nominal_".length);
-    const n = bacaNominal(v);
-    if (n === null) continue;
-    if (!z.uuid().safeParse(siswaId).success) continue;
-    if (Number.isNaN(n) || n <= 0) fieldErrors[k] = "Nominal tidak valid";
-    else if (n > NOMINAL_MAKS) fieldErrors[k] = `Maksimal ${rupiah(NOMINAL_MAKS)}`;
-    else isian.push({ siswaId, nominal: n });
-  }
+  const { isian, fieldErrors } = bacaIsianSetoran(fd);
   if (Object.keys(fieldErrors).length) return { ok: false, error: "Ada nominal yang tidak valid. Periksa kolom yang ditandai merah.", fieldErrors, values: Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string> };
   if (!isian.length) return fail("Belum ada nominal yang diisi.", fd);
 

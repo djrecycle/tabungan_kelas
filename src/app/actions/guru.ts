@@ -16,16 +16,20 @@ const guruSchema = z.object({
   email: z.email("Email tidak valid").trim().toLowerCase(),
   username: z.union([z.literal(""), usernameField]).transform((s) => s || undefined),
   password: z.string().min(8, "Kata sandi minimal 8 karakter").max(128),
+  peran: z.enum(["guru", "petugas"]),
 });
 
-/** Admin menambah akun guru lain. Guru baru bisa langsung masuk dan mengganti kata sandinya di Pengaturan. */
+/**
+ * Admin menambah akun guru lain, atau petugas input (hanya mengusulkan setoran, perlu persetujuan guru).
+ * Akun baru bisa langsung masuk dan mengganti kata sandinya.
+ */
 export async function tambahGuru(_: ActionResult, fd: FormData): Promise<ActionResult> {
   await requireAdmin();
-  const p = guruSchema.safeParse(Object.fromEntries(fd));
+  const p = guruSchema.safeParse({ peran: "guru", ...Object.fromEntries(fd) });
   if (!p.success) return zodError(p.error, fd);
   const v = p.data;
   try {
-    await signupContext.run({ via: "admin" }, () =>
+    await signupContext.run({ via: "admin", petugas: v.peran === "petugas" }, () =>
       auth.api.createUser({ body: { name: v.name, email: v.email, password: v.password, data: { emailVerified: true, ...(v.username ? { username: v.username } : {}) } } }),
     );
   } catch (e) {
@@ -35,7 +39,7 @@ export async function tambahGuru(_: ActionResult, fd: FormData): Promise<ActionR
     return fail("Akun guru tidak bisa dibuat.", fd);
   }
   revalidatePath("/guru/pengaturan");
-  return succeed(`Akun guru ${v.name} dibuat.`);
+  return succeed(v.peran === "petugas" ? `Akun petugas ${v.name} dibuat.` : `Akun guru ${v.name} dibuat.`);
 }
 
 /** Menonaktifkan/mengaktifkan guru lain (bukan diri sendiri). Akun nonaktif tidak bisa masuk; datanya tetap. */
