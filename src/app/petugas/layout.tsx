@@ -5,7 +5,7 @@ import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { requirePetugas } from "@/lib/session";
 
-/** Tampilan petugas input: hanya Saldo (baca saja) dan Input Setoran (usulan). */
+/** Tampilan petugas input: Saldo dan Rekap (baca saja) serta Input Setoran (usulan). */
 export default async function PetugasLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePetugas();
   return (
@@ -15,6 +15,7 @@ export default async function PetugasLayout({ children }: { children: React.Reac
           <Brand href="/petugas" />
           <nav aria-label="Menu petugas" className="flex flex-1 items-center gap-1 text-sm font-semibold">
             <Link href="/petugas" className="rounded-lg px-3 py-2 hover:bg-muted">Saldo</Link>
+            <Link href="/petugas/rekap" className="rounded-lg px-3 py-2 hover:bg-muted">Rekap</Link>
             <Link href="/petugas/setor" className="rounded-lg px-3 py-2 hover:bg-muted">Input setoran</Link>
           </nav>
           <div className="flex items-center gap-1">

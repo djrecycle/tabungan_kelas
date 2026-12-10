@@ -18,9 +18,9 @@ Teknologinya sama dengan [LMS Harmoni](https://github.com/djrecycle/LMS_Harmoni)
 - **Pengaturan**: ganti kata sandi; admin bisa menambah atau menonaktifkan akun guru lain, dan membuat akun **petugas input**.
 
 **Petugas input** (mis. admin kelas, masuk di `/masuk` juga)
-- Melihat saldo dan rincian semua siswa (hanya baca, tanpa kode cek).
+- Melihat saldo, rincian siswa, dan **Rekap Bulanan** kelas (hanya baca dan cetak, tanpa kode cek; tanpa unduh Excel).
 - Mengisi setoran satu kelas. Setoran itu menjadi usulan dan belum menambah saldo sampai guru menyetujuinya. Status usulan (menunggu/disetujui/ditolak beserta alasan) terlihat di berandanya.
-- Tidak bisa tarik, potongan, batalkan, mengubah siswa, impor, rekap, atau Excel.
+- Tidak bisa tarik, potongan, batalkan, mengubah siswa, impor, kartu kode, atau unduh Excel.
 
 **Siswa** (tanpa akun)
 - Buka `/cek`, ketik kode dari kartu (atau pindai QR-nya), lalu lihat saldo, setoran per bulan, dan riwayat.
