@@ -5,6 +5,7 @@
 #   ./scripts/backup.sh
 #
 # Jadwal harian dengan cron (crontab -e), mis. setiap pukul 21.00 WIB:
+#   DOCKER="sudo docker"   (baris sebelum jadwal, bila perlu sudo)
 #   0 21 * * * /opt/tabungan-kelas/scripts/backup.sh >> /opt/tabungan-kelas/backups/backup.log 2>&1
 #
 # Memulihkan (HATI-HATI: menimpa isi database sekarang):
@@ -18,7 +19,9 @@ BACKUP_DIR="${BACKUP_DIR:-$PWD/backups}"
 KEEP="${KEEP:-30}"
 TGL="$(date +%F-%H%M)"
 DUMP="$BACKUP_DIR/tabungan-kelas-db-$TGL.sql.gz"
-COMPOSE=(docker compose --env-file .env.docker)
+# DOCKER="sudo docker" bila user di VPS bukan anggota grup docker.
+read -r -a DOCKER_CMD <<< "${DOCKER:-docker}"
+COMPOSE=("${DOCKER_CMD[@]}" compose --env-file .env.docker)
 
 mkdir -p "$BACKUP_DIR"
 
