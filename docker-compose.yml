@@ -1,0 +1,70 @@
+# Tabungan Kelas: PostgreSQL + aplikasi.
+#
+#   cp .env.docker.example .env.docker      # lalu isi POSTGRES_PASSWORD, BETTER_AUTH_SECRET, BETTER_AUTH_URL
+#   docker compose --env-file .env.docker up -d --build
+#   docker compose --env-file .env.docker --profile tools run --rm tools npm run setup:teacher -- \
+#     --name "Pak Rangga" --email guru@contoh.com --password "kata-sandi-kuat" --username rangga   # akun guru pertama
+#
+# Database saja (aplikasi dijalankan dengan `npm run dev` di komputer):
+#   docker compose --env-file .env.docker up -d db
+#
+# Port dan nama sengaja berbeda dari LMS Harmoni (3000/5432) dan Harmoni Gitar (3001/5433)
+# supaya ketiganya bisa berjalan bersamaan di satu VPS.
+
+name: tabungan-kelas
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://tabungan:${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env.docker}@db:5432/tabungan_kelas
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Isi BETTER_AUTH_SECRET di .env.docker (openssl rand -base64 32)}
+  BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3002}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tabungan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env.docker}
+      POSTGRES_DB: tabungan_kelas
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # Hanya bisa diakses dari mesin ini; dipakai `npm run dev`.
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tabungan -d tabungan_kelas"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      AUTO_MIGRATE: "1" # migrasi database otomatis saat start
+    ports:
+      # Hanya dari mesin ini. Di VPS, docker-compose.vps.yml membukanya untuk Caddy (HTTPS).
+      - "127.0.0.1:${APP_PORT:-3002}:3002"
+
+  # Skrip sekali jalan (mis. membuat akun guru pertama). Hanya dijalankan manual.
+  tools:
+    profiles: ["tools"]
+    build:
+      context: .
+      target: builder
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      HOME: /tmp
+    command: ["npm", "run", "db:migrate"]
+
+volumes:
+  pgdata:

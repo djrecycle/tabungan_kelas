@@ -1,0 +1,13 @@
+# Tambahan khusus VPS: dipakai bersama docker-compose.yml oleh deploy.sh.
+#
+#   docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.vps.yml up -d --build
+#
+# HTTPS ditangani Caddy milik LMS Harmoni (container harmoni-caddy-1), sama seperti Harmoni Gitar.
+# Caddy meneruskan domain tabungan ke 172.16.0.1:3002. 172.16.0.1 adalah alamat docker0 di VPS
+# (cek: ip -4 addr show docker0; bisa beda di mesin lain, ganti lewat PROXY_BIND_IP di .env.docker).
+# Alamat itu bisa dijangkau dari container mana pun di VPS, tetapi tidak dari internet.
+
+services:
+  app:
+    ports:
+      - "${PROXY_BIND_IP:-172.16.0.1}:3002:3002"

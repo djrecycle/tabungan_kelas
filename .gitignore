@@ -1,0 +1,13 @@
+node_modules
+.next
+.env
+.env.local
+.env.docker
+.deploy.env
+*.tsbuildinfo
+next-env.d.ts
+backups/
+# Data siswa (CSV unduhan sheet, hasil ekspor) tidak boleh masuk git: repo ini publik.
+data/
+*.csv
+*.xlsx
