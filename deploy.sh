@@ -16,10 +16,13 @@ VPS_HOST="${VPS_HOST:?Isi VPS_HOST di .deploy.env (mis. root@203.0.113.10)}"
 REMOTE_DIR="${REMOTE_DIR:-/opt/tabungan-kelas}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"
 
-LOG=/root/tabungan-kelas-deploy.log
-PIDFILE=/root/tabungan-kelas-deploy.pid
-EXITFILE=/root/tabungan-kelas-deploy.exit
-COMPOSE="docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.vps.yml"
+# Log dan penanda ada di home user SSH (bukan /root), supaya jalan juga untuk user non-root. Di luar REMOTE_DIR
+# supaya tidak terhapus oleh rsync --delete. DOCKER="sudo docker" bila user SSH bukan anggota grup docker.
+DOCKER="${DOCKER:-docker}"
+LOG='$HOME/tabungan-kelas-deploy.log'
+PIDFILE='$HOME/tabungan-kelas-deploy.pid'
+EXITFILE='$HOME/tabungan-kelas-deploy.exit'
+COMPOSE="$DOCKER compose --env-file .env.docker -f docker-compose.yml -f docker-compose.vps.yml"
 
 SSH_OPTS=(-i "$SSH_KEY" -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=15)
 SSH=(ssh "${SSH_OPTS[@]}")
@@ -36,7 +39,7 @@ echo "==> Deploy commit $(git log -1 --format='%h %s' "$COMMIT")"
 echo "==> Menyiapkan $VPS_HOST:$REMOTE_DIR"
 "${SSH[@]}" "$VPS_HOST" bash -s -- "$REMOTE_DIR" <<'REMOTE'
 set -euo pipefail
-mkdir -p "$1"
+[ -d "$1" ] || { echo "!! $1 belum ada. Buat dulu: sudo mkdir -p $1 && sudo chown \$USER $1" >&2; exit 1; }
 if [ ! -f "$1/.env.docker" ]; then
   echo "!! $1/.env.docker belum ada. Buat dulu dari .env.docker.example (kata sandi dan secret baru," >&2
   echo "   BETTER_AUTH_URL=https://tabungan.musicclass.tech), lalu deploy lagi." >&2
@@ -67,10 +70,9 @@ done
 
 echo "==> Memulai pembangunan ulang di VPS (terlepas)"
 # Hanya argumen satu kata di sini: ssh menggabungkannya jadi satu baris perintah.
-"${SSH[@]}" "$VPS_HOST" bash -s -- "$REMOTE_DIR" "$LOG" "$PIDFILE" "$EXITFILE" <<'REMOTE'
+"${SSH[@]}" "$VPS_HOST" bash -s -- "$REMOTE_DIR" "$LOG" "$PIDFILE" "$EXITFILE" "$(printf %q "$COMPOSE")" <<'REMOTE'
 set -euo pipefail
-REMOTE_DIR="$1"; LOG="$2"; PIDFILE="$3"; EXITFILE="$4"
-COMPOSE="docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.vps.yml"
+REMOTE_DIR="$1"; LOG="$(eval echo "$2")"; PIDFILE="$(eval echo "$3")"; EXITFILE="$(eval echo "$4")"; COMPOSE="$5"
 if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
   echo "!! Deploy lain masih berjalan (pid $(cat "$PIDFILE")). Ikuti dengan: tail -f $LOG" >&2
   exit 1
